@@ -39,10 +39,21 @@ GitHub picks the right image for the visitor's theme.
 | `tag` | — | Small text under the grid |
 | `footer_left` · `footer_right` | stack · section index | Bottom labels |
 | `theme` | `dark` | `dark` or `light` |
+| `font` | `helvetica` | `helvetica`, `inter`, `geist`, `manrope`, `dm-sans`, `space-grotesk`, `ibm-plex-sans` |
+| `mono` | off | Set to `1` for monospace labels (JetBrains Mono) |
 | `cols` | `19` | Dot grid columns, 4–24 |
 | `grid` · `animate` · `dot` | on | Set to `0` to turn off |
 
-`{year}` in any label becomes the current year, so the header never goes stale.
+Tokens, usable in any field:
+
+| Token | Becomes |
+|---|---|
+| `{year}` | current year, e.g. `2026` |
+| `{month}` | current month, `01`–`12` |
+| `{day}` | current day, `01`–`31` |
+| `\|` | new line (title only) |
+
+Dates are UTC and refresh within an hour. Fonts other than Helvetica are embedded in the SVG, subset to the characters you use.
 
 <br>
 

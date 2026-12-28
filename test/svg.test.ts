@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULTS, escapeXml, parseParams, renderHeader } from "../src/svg.ts";
+import { DEFAULTS, escapeXml, glyphs, parseParams, renderHeader } from "../src/svg.ts";
 
-const render = (query: string, year = 2026) => renderHeader(parseParams(new URLSearchParams(query)), year);
+const NOW = new Date(Date.UTC(2026, 2, 7));
+const render = (query: string, now = NOW) => renderHeader(parseParams(new URLSearchParams(query)), now);
 
 test("escapes markup in every user field", () => {
   const svg = render("title=<script>|x&left=\"><img onerror=1>&tag=a'b&footer_right=</svg>");
@@ -13,8 +14,34 @@ test("escapes markup in every user field", () => {
   assert.equal(escapeXml(`&<>"'`), "&amp;&lt;&gt;&quot;&apos;");
 });
 
-test("replaces {year} with the given year", () => {
-  assert.ok(render("right={year}", 2031).includes(">2031<"));
+test("replaces date tokens with zero-padded UTC values", () => {
+  assert.ok(render("right={day}.{month}.{year}").includes(">07.03.2026<"));
+  assert.ok(render("right={year}", new Date(Date.UTC(2031, 11, 31))).includes(">2031<"));
+});
+
+test("accepts only whitelisted fonts", () => {
+  assert.equal(parseParams(new URLSearchParams("font=inter")).font, "inter");
+  assert.equal(parseParams(new URLSearchParams("font=Comic%20Sans")).font, DEFAULTS.font);
+  assert.ok(render("font=space-grotesk").includes("'Space Grotesk'"));
+});
+
+test("mono switches only the labels to the monospace font", () => {
+  const svg = render("mono=1&font=inter");
+  assert.ok(svg.includes("'JetBrains Mono'"));
+  assert.ok(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 0 1248 380" width="1248" height="380" font-family="'Inter'`));
+  assert.ok(!render("").includes("JetBrains"));
+});
+
+test("embeds font faces only when given", () => {
+  const options = parseParams(new URLSearchParams(""));
+  assert.ok(!renderHeader(options, NOW).includes("<defs>"));
+  assert.ok(renderHeader(options, NOW, "@font-face{}").includes("<defs><style>@font-face{}</style></defs>"));
+});
+
+test("glyphs lists the exact characters to subset", () => {
+  const g = glyphs(parseParams(new URLSearchParams("title=Ab|C&left={year}&center=&right=&footer_left=&footer_right=")), NOW);
+  assert.equal(g.title, "AbC.");
+  assert.equal(g.labels, "2026");
 });
 
 test("caps title lines, line length and grid columns", () => {

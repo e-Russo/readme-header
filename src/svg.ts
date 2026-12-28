@@ -1,8 +1,28 @@
 // Renders the header SVG from query parameters.
-// Every user value is length-capped and XML-escaped before it reaches the markup; `{year}` in any
-// label becomes the current UTC year, so headers never go stale.
+// Every user value is length-capped and XML-escaped before it reaches the markup. Date tokens
+// ({year}, {month}, {day}, UTC) are replaced at render time so headers never go stale.
+// Fonts arrive as ready-made @font-face rules (see fonts.ts): SVGs shown as images can't load external files.
 
 export type Theme = "dark" | "light";
+
+export const FONTS = {
+  helvetica: { label: "Helvetica", family: "Helvetica Neue", google: null },
+  inter: { label: "Inter", family: "Inter", google: "Inter" },
+  geist: { label: "Geist", family: "Geist", google: "Geist" },
+  manrope: { label: "Manrope", family: "Manrope", google: "Manrope" },
+  "dm-sans": { label: "DM Sans", family: "DM Sans", google: "DM Sans" },
+  "space-grotesk": { label: "Space Grotesk", family: "Space Grotesk", google: "Space Grotesk" },
+  "ibm-plex-sans": { label: "IBM Plex Sans", family: "IBM Plex Sans", google: "IBM Plex Sans" },
+} as const;
+
+export type FontKey = keyof typeof FONTS;
+
+export const MONO_FONT = { family: "JetBrains Mono", google: "JetBrains Mono" } as const;
+export const TITLE_WEIGHT = 300;
+export const LABEL_WEIGHT = 400;
+
+const FALLBACK = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const MONO_FALLBACK = "ui-monospace, Menlo, monospace";
 
 export interface HeaderOptions {
   title: string[];
@@ -13,6 +33,8 @@ export interface HeaderOptions {
   footerLeft: string;
   footerRight: string;
   theme: Theme;
+  font: FontKey;
+  mono: boolean;
   cols: number;
   grid: boolean;
   animate: boolean;
@@ -39,6 +61,8 @@ export const DEFAULTS: HeaderOptions = {
   footerLeft: "TYPESCRIPT / REACT / NODE",
   footerRight: "(01) ABOUT   (02) STACK   (03) WORK",
   theme: "dark",
+  font: "helvetica",
+  mono: false,
   cols: 19,
   grid: true,
   animate: true,
@@ -49,9 +73,17 @@ export function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
 }
 
-function clean(value: string, max: number, year: number): string {
-  const text = value.replace(/[\u0000-\u001f\u007f]/g, "").replaceAll("{year}", String(year)).trim();
-  return escapeXml([...text].slice(0, max).join(""));
+export function applyTokens(value: string, now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return value
+    .replaceAll("{year}", String(now.getUTCFullYear()))
+    .replaceAll("{month}", pad(now.getUTCMonth() + 1))
+    .replaceAll("{day}", pad(now.getUTCDate()));
+}
+
+function plain(value: string, max: number, now: Date): string {
+  const text = applyTokens(value.replace(/[\u0000-\u001f\u007f]/g, ""), now).trim();
+  return [...text].slice(0, max).join("");
 }
 
 function flag(value: string | null, fallback: boolean): boolean {
@@ -66,6 +98,7 @@ export function parseParams(params: URLSearchParams): HeaderOptions {
     .filter((line) => line.trim() !== "")
     .slice(0, MAX_TITLE_LINES);
   const cols = Number.parseInt(get("cols", String(DEFAULTS.cols)), 10);
+  const font = params.get("font") ?? DEFAULTS.font;
 
   return {
     title: title.length > 0 ? title : DEFAULTS.title,
@@ -76,6 +109,8 @@ export function parseParams(params: URLSearchParams): HeaderOptions {
     footerLeft: get("footer_left", DEFAULTS.footerLeft),
     footerRight: get("footer_right", DEFAULTS.footerRight),
     theme: params.get("theme") === "light" ? "light" : "dark",
+    font: font in FONTS ? (font as FontKey) : DEFAULTS.font,
+    mono: flag(params.get("mono"), DEFAULTS.mono),
     cols: Number.isFinite(cols) ? Math.min(MAX_COLS, Math.max(MIN_COLS, cols)) : DEFAULTS.cols,
     grid: flag(params.get("grid"), DEFAULTS.grid),
     animate: flag(params.get("animate"), DEFAULTS.animate),
@@ -83,10 +118,22 @@ export function parseParams(params: URLSearchParams): HeaderOptions {
   };
 }
 
-export function renderHeader(options: HeaderOptions, year = new Date().getUTCFullYear()): string {
+// The final, unescaped text each font has to draw: used to subset the embedded fonts.
+export function glyphs(options: HeaderOptions, now: Date): { title: string; labels: string } {
+  const label = (v: string) => plain(v, MAX_LABEL_CHARS, now);
+  const title = options.title.map((v) => plain(v, MAX_TITLE_CHARS, now)).join("") + (options.dot ? "." : "");
+  const labels = [options.left, options.center, options.right, options.tag, options.footerLeft, options.footerRight].map(label).join("");
+  return { title, labels };
+}
+
+export function renderHeader(options: HeaderOptions, now = new Date(), fontFaces = ""): string {
   const { fg, muted, line } = THEMES[options.theme];
-  const label = (value: string) => clean(value, MAX_LABEL_CHARS, year);
-  const lines = options.title.map((value) => clean(value, MAX_TITLE_CHARS, year));
+  const label = (value: string) => escapeXml(plain(value, MAX_LABEL_CHARS, now));
+  const lines = options.title.map((value) => escapeXml(plain(value, MAX_TITLE_CHARS, now)));
+
+  const titleFont = `'${FONTS[options.font].family}', ${FALLBACK}`;
+  const labelFont = options.mono ? `'${MONO_FONT.family}', ${MONO_FALLBACK}` : titleFont;
+  const labelSpacing = options.mono ? "0.5" : "1.5";
 
   const firstBaseline = 190;
   const lineHeight = 120;
@@ -118,21 +165,24 @@ export function renderHeader(options: HeaderOptions, year = new Date().getUTCFul
   }
 
   const tag = options.tag
-    ? `<text x="1200" y="${lastBaseline}" font-size="15" letter-spacing="1" text-anchor="end" fill="${muted}">${label(options.tag)}</text>`
+    ? `<text x="1200" y="${lastBaseline}" font-size="15" letter-spacing="1" text-anchor="end" fill="${muted}" font-family="${labelFont}">${label(options.tag)}</text>`
     : "";
+  const defs = fontFaces ? `<defs><style>${fontFaces}</style></defs>` : "";
+  const labelGroup = `font-size="13" letter-spacing="${labelSpacing}" fill="${muted}" font-family="${labelFont}" font-weight="${LABEL_WEIGHT}" xml:space="preserve" style="white-space:pre"`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 0 1248 ${height}" width="1248" height="${height}" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
-  <g font-size="13" letter-spacing="1.5" fill="${muted}" xml:space="preserve" style="white-space:pre">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 0 1248 ${height}" width="1248" height="${height}" font-family="${titleFont}">
+  ${defs}
+  <g ${labelGroup}>
     <text x="0" y="28">${label(options.left)}</text>
     <text x="600" y="28" text-anchor="middle">${label(options.center)}</text>
     <text x="1200" y="28" text-anchor="end">${label(options.right)}</text>
   </g>
   <line x1="0" y1="48" x2="1200" y2="48" stroke="${line}" stroke-width="1"/>
-  <g fill="${fg}" font-size="124" font-weight="300" letter-spacing="-5">${title}</g>
+  <g fill="${fg}" font-size="124" font-weight="${TITLE_WEIGHT}" letter-spacing="-5">${title}</g>
   ${grid}
   ${tag}
   <line x1="0" y1="${footerRule}" x2="1200" y2="${footerRule}" stroke="${line}" stroke-width="1"/>
-  <g font-size="13" letter-spacing="1.5" fill="${muted}" xml:space="preserve" style="white-space:pre">
+  <g ${labelGroup}>
     <text x="0" y="${footerText}">${label(options.footerLeft)}</text>
     <text x="1200" y="${footerText}" text-anchor="end">${label(options.footerRight)}</text>
   </g>

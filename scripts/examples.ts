@@ -6,7 +6,7 @@ import { parseParams, renderHeader } from "../src/svg.ts";
 const examples: Record<string, string> = {
   "default-dark": "",
   "default-light": "theme=light",
-  "three-lines-dark": "title=Make|Things|Simple&left=STUDIO&center=DESIGN ENGINEER&tag=EST. {year}&cols=14",
+  "three-lines-dark": "title=Make|Things|Simple&left=STUDIO&center=DESIGN ENGINEER&tag=EST. {year}&cols=14&mono=1",
   "no-grid-light": "title=Hello|World&theme=light&grid=0&left=PORTFOLIO&center=&footer_right=",
 };
 

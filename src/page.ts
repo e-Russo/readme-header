@@ -1,13 +1,13 @@
 // Playground page: a form that rebuilds the header URL live and outputs the README snippet.
 // The inline script runs under a per-request CSP nonce; it only reads form values and sets img src/text.
 
-import { DEFAULTS, escapeXml } from "./svg.ts";
+import { DEFAULTS, FONTS, escapeXml } from "./svg.ts";
 
 const FIELDS: { key: string; label: string; value: string }[] = [
   { key: "title", label: "Title (lines separated by |)", value: DEFAULTS.title.join("|") },
   { key: "left", label: "Top left", value: DEFAULTS.left },
   { key: "center", label: "Top center", value: DEFAULTS.center },
-  { key: "right", label: "Top right ({year} = current year)", value: DEFAULTS.right },
+  { key: "right", label: "Top right", value: DEFAULTS.right },
   { key: "tag", label: "Tag under the grid", value: DEFAULTS.tag },
   { key: "footer_left", label: "Footer left", value: DEFAULTS.footerLeft },
   { key: "footer_right", label: "Footer right", value: DEFAULTS.footerRight },
@@ -20,11 +20,22 @@ const TOGGLES = [
   { key: "dot", label: "Trailing dot" },
 ];
 
-export function playground(origin: string, nonce: string): string {
+const LEGEND: [string, string][] = [
+  ["{year}", "current year, e.g. 2026"],
+  ["{month}", "current month, 01–12"],
+  ["{day}", "current day, 01–31"],
+  ["|", "new line (title only)"],
+];
+
+export function playground(origin: string, nonce: string, year: number): string {
   const inputs = FIELDS.map(
     (f) => `<label><span>${escapeXml(f.label)}</span><input name="${f.key}" value="${escapeXml(f.value)}" autocomplete="off"></label>`,
   ).join("");
   const toggles = TOGGLES.map((t) => `<label class="toggle"><input type="checkbox" name="${t.key}" checked><span>${t.label}</span></label>`).join("");
+  const fonts = Object.entries(FONTS)
+    .map(([key, f]) => `<option value="${key}"${key === DEFAULTS.font ? " selected" : ""}>${f.label}</option>`)
+    .join("");
+  const legend = LEGEND.map(([token, meaning]) => `<dt>${escapeXml(token)}</dt><dd>${meaning}</dd>`).join("");
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -45,6 +56,11 @@ export function playground(origin: string, nonce: string): string {
   label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
   input:not([type]) { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; outline: none; }
   input:not([type]):focus { border-bottom-color: var(--fg); }
+  select { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; outline: none; border-radius: 0; }
+  .legend { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 28px 0 0; font-size: 12px; color: var(--muted); }
+  .legend dt { font-family: ui-monospace, Menlo, monospace; color: var(--fg); }
+  .legend dd { margin: 0; }
+  footer a { color: inherit; }
   .toggles { display: flex; gap: 24px; grid-column: 1 / -1; }
   .toggle { display: flex; gap: 8px; align-items: center; }
   .toggle span { margin: 0; font-size: 13px; color: var(--fg); }
@@ -62,7 +78,8 @@ export function playground(origin: string, nonce: string): string {
   <h1>Minimal headers<br>for your README.</h1>
 
   <h2>(01) — EDIT</h2>
-  <form id="f">${inputs}<div class="toggles">${toggles}</div></form>
+  <form id="f">${inputs}<label><span>Font</span><select name="font">${fonts}</select></label><div class="toggles">${toggles}<label class="toggle"><input type="checkbox" name="mono"><span>Monospace labels</span></label></div></form>
+  <dl class="legend">${legend}</dl>
 
   <h2>(02) — PREVIEW</h2>
   <div class="preview dark"><img id="dark" alt="Dark preview"></div>
@@ -72,7 +89,7 @@ export function playground(origin: string, nonce: string): string {
   <pre id="code"></pre>
   <button id="copy" type="button">COPY MARKDOWN</button>
 
-  <footer>Served as SVG · light and dark themes · no tracking</footer>
+  <footer>© ${year} Arsenic Acid · MIT License · <a href="https://github.com/e-Russo/readme-header">Source on GitHub</a></footer>
 </main>
 <script nonce="${nonce}">
   const origin = ${JSON.stringify(origin)};
@@ -82,7 +99,11 @@ export function playground(origin: string, nonce: string): string {
     const p = new URLSearchParams();
     for (const el of form.elements) {
       if (!el.name) continue;
-      if (el.type === "checkbox") { if (!el.checked) p.set(el.name, "0"); }
+      if (el.type === "checkbox") {
+        if (el.name === "mono") { if (el.checked) p.set("mono", "1"); }
+        else if (!el.checked) p.set(el.name, "0");
+      }
+      else if (el.tagName === "SELECT") { if (el.value !== ${JSON.stringify(DEFAULTS.font)}) p.set(el.name, el.value); }
       else if (el.value !== defaults[el.name] || el.name === "title") p.set(el.name, el.value);
     }
     if (theme === "light") p.set("theme", "light");
@@ -96,6 +117,7 @@ export function playground(origin: string, nonce: string): string {
       '<picture>\\n  <source media="(prefers-color-scheme: dark)" srcset="' + url("dark") + '">\\n  <img alt="' + alt + '" src="' + url("light") + '" width="100%">\\n</picture>';
   }
   let timer;
+  form.addEventListener("change", update);
   form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 250); });
   document.getElementById("copy").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(document.getElementById("code").textContent);

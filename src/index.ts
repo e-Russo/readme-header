@@ -1,6 +1,7 @@
 // Worker entry: `/` serves the playground, `/header.svg` the generated header; everything else is 404.
 
 import { playground } from "./page.ts";
+import { fontFaces } from "./fonts.ts";
 import { parseParams, renderHeader } from "./svg.ts";
 
 const SECURITY_HEADERS = {
@@ -18,13 +19,15 @@ export default {
     }
 
     if (url.pathname === "/header.svg") {
-      return new Response(renderHeader(parseParams(url.searchParams)), {
+      const options = parseParams(url.searchParams);
+      const now = new Date();
+      return new Response(renderHeader(options, now, await fontFaces(options, now)), {
         headers: {
           ...SECURITY_HEADERS,
           "Content-Type": "image/svg+xml; charset=utf-8",
-          // GitHub's image proxy caches aggressively; one hour keeps edits visible and {year} fresh.
+          // GitHub's image proxy caches aggressively; one hour keeps edits visible and date tokens fresh.
           "Cache-Control": "public, max-age=3600, s-maxage=3600",
-          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src data:",
           "Access-Control-Allow-Origin": "*",
         },
       });
@@ -32,7 +35,7 @@ export default {
 
     if (url.pathname === "/") {
       const nonce = crypto.randomUUID().replaceAll("-", "");
-      return new Response(playground(url.origin, nonce), {
+      return new Response(playground(url.origin, nonce, new Date().getUTCFullYear()), {
         headers: {
           ...SECURITY_HEADERS,
           "Content-Type": "text/html; charset=utf-8",
