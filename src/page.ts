@@ -20,9 +20,9 @@ const TOGGLES = [
 ];
 
 const LEGEND: [string, string][] = [
-  ["{year}", "current year, e.g. 2026"],
-  ["{month}", "current month, 01–12"],
-  ["{day}", "current day, 01–31"],
+  ["{year}", "current year in YYYY"],
+  ["{month}", "current month in MM"],
+  ["{day}", "current day in DD"],
   ["|", "new line (title only)"],
 ];
 
@@ -35,8 +35,8 @@ export function playground(origin: string, nonce: string, year: number): string 
     .map(([key, f]) => `<option value="${key}"${key === DEFAULTS.font ? " selected" : ""}>${f.label}</option>`)
     .join("");
   const stepper = (name: string, label: string, min: number, max: number, value: number) =>
-    `<label><span>${label}</span><div class="stepper"><button type="button" class="step" data-for="${name}" data-step="-1" aria-label="Decrease ${label}">−</button><input type="number" name="${name}" min="${min}" max="${max}" value="${value}" inputmode="numeric"><button type="button" class="step" data-for="${name}" data-step="1" aria-label="Increase ${label}">+</button></div></label>`;
-  const steppers = stepper("cols", "Grid columns", 4, 24, DEFAULTS.cols) + stepper("rows", "Grid rows", 1, 6, 6);
+    `<label><span>${label}</span><div class="stepper"><button type="button" class="step" data-for="${name}" data-step="-1" aria-label="Decrease ${name}">−</button><input type="number" name="${name}" min="${min}" max="${max}" value="${value}" inputmode="numeric"><button type="button" class="step" data-for="${name}" data-step="1" aria-label="Increase ${name}">+</button></div></label>`;
+  const steppers = stepper("cols", "Grid columns (4–24)", 4, 24, DEFAULTS.cols) + stepper("rows", "Grid rows (1–12)", 1, 12, 6);
   const legend = LEGEND.map(([token, meaning]) => `<dt>${escapeXml(token)}</dt><dd>${meaning}</dd>`).join("");
 
   return `<!DOCTYPE html>
@@ -68,7 +68,8 @@ export function playground(origin: string, nonce: string, year: number): string 
   .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .stepper:focus-within { border-bottom-color: var(--fg); }
   button.step { margin: 0; padding: 4px 12px; border: 0; background: transparent; color: var(--fg); font-size: 18px; line-height: 1; letter-spacing: 0; }
-  button.step:hover { color: var(--muted); }
+  button.step:hover:not(:disabled) { color: var(--muted); }
+  button.step:disabled { opacity: .25; cursor: default; }
   .toggles { display: flex; gap: 24px; grid-column: 1 / -1; }
   .toggle { display: flex; gap: 8px; align-items: center; }
   .toggle span { margin: 0; font-size: 13px; color: var(--fg); }
@@ -105,7 +106,7 @@ export function playground(origin: string, nonce: string, year: number): string 
   const defaults = ${JSON.stringify({ ...Object.fromEntries(FIELDS.map((f) => [f.key, f.value])), cols: String(DEFAULTS.cols) })};
   const rows = form.elements.rows;
   let rowsTouched = false;
-  // Mirrors svg.ts: rows that fit above the last title line (2, 6 or 10 for 1–3 lines).
+  // Mirrors svg.ts: default rows fill the space beside the title (2, 6 or 10 for 1–3 lines).
   function fitRows() {
     const lines = Math.min(3, form.elements.title.value.split("|").filter((l) => l.trim()).length) || 2;
     return Math.max(2, Math.floor((190 + (lines - 1) * 120 - 160) / 30) + 1);
@@ -115,10 +116,13 @@ export function playground(origin: string, nonce: string, year: number): string 
     el.value = String(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : el.defaultValue);
   }
   function syncRows() {
-    const fit = fitRows();
-    rows.max = String(fit);
-    if (!rowsTouched) rows.value = String(fit);
-    clamp(rows);
+    if (!rowsTouched) rows.value = String(fitRows());
+  }
+  function syncButtons() {
+    for (const b of form.querySelectorAll("button.step")) {
+      const el = form.elements[b.dataset.for];
+      b.disabled = b.dataset.step === "1" ? Number(el.value) >= Number(el.max) : Number(el.value) <= Number(el.min);
+    }
   }
   function url(theme) {
     const p = new URLSearchParams();
@@ -129,7 +133,7 @@ export function playground(origin: string, nonce: string, year: number): string 
         else if (!el.checked) p.set(el.name, "0");
       }
       else if (el.type === "number") {
-        if (el.name === "rows") { if (rowsTouched && el.value !== rows.max) p.set("rows", el.value); }
+        if (el.name === "rows") { if (rowsTouched && el.value !== String(fitRows())) p.set("rows", el.value); }
         else if (el.value !== defaults[el.name]) p.set(el.name, el.value);
       }
       else if (el.tagName === "SELECT") { if (el.value !== ${JSON.stringify(DEFAULTS.font)}) p.set(el.name, el.value); }
@@ -140,6 +144,7 @@ export function playground(origin: string, nonce: string, year: number): string 
   }
   function update() {
     syncRows();
+    syncButtons();
     document.getElementById("dark").src = url("dark");
     document.getElementById("light").src = url("light");
     const alt = (form.elements.title.value || "Header").split("|").join(" ").replace(/"/g, "");

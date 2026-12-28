@@ -53,14 +53,14 @@ const MAX_LABEL_CHARS = 64;
 const MIN_COLS = 4;
 const MAX_COLS = 24;
 const MIN_ROWS = 1;
-const MAX_ROWS = 10;
+const MAX_ROWS = 12;
 
 export const DEFAULTS: HeaderOptions = {
   title: ["Readme", "Header"],
   left: "YOUR NAME",
   center: "DEVELOPER",
   right: "{year}",
-  tag: "",
+  tag: "Many dots it seems.",
   footerLeft: "TYPESCRIPT / REACT / NODE",
   footerRight: "(01) ABOUT   (02) STACK   (03) WORK",
   theme: "dark",
@@ -144,7 +144,14 @@ export function renderHeader(options: HeaderOptions, now = new Date(), fontFaces
   const firstBaseline = 190;
   const lineHeight = 120;
   const lastBaseline = firstBaseline + (lines.length - 1) * lineHeight;
-  const footerRule = lastBaseline + 34;
+  // By default the grid fills the space beside the title; more rows make the header taller,
+  // pushing the tag and footer below the grid.
+  const fit = Math.max(2, Math.floor((lastBaseline - 40 - 120) / 30) + 1);
+  const rows = options.grid ? (options.rows ?? fit) : 0;
+  const gridBottom = 120 + (rows - 1) * 30;
+  const tagY = Math.max(lastBaseline, gridBottom + 40);
+  const contentBottom = Math.max(lastBaseline, options.tag ? tagY : gridBottom + 10);
+  const footerRule = contentBottom + 34;
   const footerText = footerRule + 28;
   const height = footerText + 8;
 
@@ -157,9 +164,6 @@ export function renderHeader(options: HeaderOptions, now = new Date(), fontFaces
 
   let grid = "";
   if (options.grid) {
-    // Rows that fit above the last title baseline; an explicit `rows` can only ask for fewer.
-    const fit = Math.max(2, Math.floor((lastBaseline - 40 - 120) / 30) + 1);
-    const rows = Math.min(fit, options.rows ?? fit);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < options.cols; c++) {
         const x = 1200 - (options.cols - 1 - c) * 30;
@@ -173,7 +177,7 @@ export function renderHeader(options: HeaderOptions, now = new Date(), fontFaces
   }
 
   const tag = options.tag
-    ? `<text x="1200" y="${lastBaseline}" font-size="15" letter-spacing="1" text-anchor="end" fill="${muted}" font-family="${labelFont}">${label(options.tag)}</text>`
+    ? `<text x="1200" y="${tagY}" font-size="15" letter-spacing="1" text-anchor="end" fill="${muted}" font-family="${labelFont}">${label(options.tag)}</text>`
     : "";
   const defs = fontFaces ? `<defs><style>${fontFaces}</style></defs>` : "";
   const labelGroup = `font-size="13" letter-spacing="${labelSpacing}" fill="${muted}" font-family="${labelFont}" font-weight="${LABEL_WEIGHT}" xml:space="preserve" style="white-space:pre"`;

@@ -8,7 +8,7 @@
   <line x1="0" y1="48" x2="1200" y2="48" stroke="#d0d7de" stroke-width="1"/>
   <g fill="#111111" font-size="124" font-weight="300" letter-spacing="-5"><text x="6" y="190">Hello</text><text x="6" y="310">World<tspan fill="#6e7781">.</tspan></text></g>
   
-  
+  <text x="1200" y="310" font-size="15" letter-spacing="1" text-anchor="end" fill="#6e7781" font-family="'Helvetica Neue', 'Helvetica Neue', Helvetica, Arial, sans-serif">Many dots it seems.</text>
   <line x1="0" y1="344" x2="1200" y2="344" stroke="#d0d7de" stroke-width="1"/>
   <g font-size="13" letter-spacing="1.5" fill="#6e7781" font-family="'Helvetica Neue', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-weight="400" xml:space="preserve" style="white-space:pre">
     <text x="0" y="372">TYPESCRIPT / REACT / NODE</text>

@@ -39,7 +39,7 @@ test("embeds font faces only when given", () => {
 });
 
 test("glyphs lists the exact characters to subset", () => {
-  const g = glyphs(parseParams(new URLSearchParams("title=Ab|C&left={year}&center=&right=&footer_left=&footer_right=")), NOW);
+  const g = glyphs(parseParams(new URLSearchParams("title=Ab|C&left={year}&center=&right=&tag=&footer_left=&footer_right=")), NOW);
   assert.equal(g.title, "AbC.");
   assert.equal(g.labels, "2026");
 });
@@ -59,13 +59,17 @@ test("height grows with the number of title lines", () => {
   assert.equal(height("title=a|b|c") - height("title=a|b"), 120);
 });
 
-test("rows can only reduce the grid below what fits", () => {
+test("rows default to the title height and can grow the header", () => {
   const count = (q: string) => (render(q).match(/<circle/g) ?? []).length;
+  const height = (q: string) => Number(render(q).match(/height="(\d+)"/)![1]);
   assert.equal(count("cols=10"), 60);
   assert.equal(count("cols=10&rows=3"), 30);
-  assert.equal(count("cols=10&rows=99"), 60);
+  assert.equal(count("cols=10&rows=99"), 120);
   assert.equal(count("cols=10&rows=0"), 10);
-  assert.equal(count("cols=10&rows=8&title=a|b|c"), 80);
+  assert.equal(height("rows=6"), 380);
+  assert.equal(height("rows=12&tag="), 380 + 6 * 30 - 30);
+  assert.ok(height("rows=12") > height("rows=12&tag="));
+  assert.equal(height("rows=12&grid=0"), 380);
 });
 
 test("toggles turn off grid, animation and trailing dot", () => {
