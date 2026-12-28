@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 0 1248 380" width="1248" height="380" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <g font-size="13" letter-spacing="1.5" fill="#6e7781" xml:space="preserve" style="white-space:pre">
+    <text x="0" y="28">PORTFOLIO</text>
+    <text x="600" y="28" text-anchor="middle"></text>
+    <text x="1200" y="28" text-anchor="end">2026</text>
+  </g>
+  <line x1="0" y1="48" x2="1200" y2="48" stroke="#d0d7de" stroke-width="1"/>
+  <g fill="#111111" font-size="124" font-weight="300" letter-spacing="-5"><text x="6" y="190">Hello</text><text x="6" y="310">World<tspan fill="#6e7781">.</tspan></text></g>
+  
+  
+  <line x1="0" y1="344" x2="1200" y2="344" stroke="#d0d7de" stroke-width="1"/>
+  <g font-size="13" letter-spacing="1.5" fill="#6e7781" xml:space="preserve" style="white-space:pre">
+    <text x="0" y="372">TYPESCRIPT / REACT / NODE</text>
+    <text x="1200" y="372" text-anchor="end"></text>
+  </g>
+</svg>

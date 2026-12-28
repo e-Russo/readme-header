@@ -1,0 +1,109 @@
+// Playground page: a form that rebuilds the header URL live and outputs the README snippet.
+// The inline script runs under a per-request CSP nonce; it only reads form values and sets img src/text.
+
+import { DEFAULTS, escapeXml } from "./svg.ts";
+
+const FIELDS: { key: string; label: string; value: string }[] = [
+  { key: "title", label: "Title (lines separated by |)", value: DEFAULTS.title.join("|") },
+  { key: "left", label: "Top left", value: DEFAULTS.left },
+  { key: "center", label: "Top center", value: DEFAULTS.center },
+  { key: "right", label: "Top right ({year} = current year)", value: DEFAULTS.right },
+  { key: "tag", label: "Tag under the grid", value: DEFAULTS.tag },
+  { key: "footer_left", label: "Footer left", value: DEFAULTS.footerLeft },
+  { key: "footer_right", label: "Footer right", value: DEFAULTS.footerRight },
+  { key: "cols", label: "Grid columns (4–24)", value: String(DEFAULTS.cols) },
+];
+
+const TOGGLES = [
+  { key: "grid", label: "Dot grid" },
+  { key: "animate", label: "Animation" },
+  { key: "dot", label: "Trailing dot" },
+];
+
+export function playground(origin: string, nonce: string): string {
+  const inputs = FIELDS.map(
+    (f) => `<label><span>${escapeXml(f.label)}</span><input name="${f.key}" value="${escapeXml(f.value)}" autocomplete="off"></label>`,
+  ).join("");
+  const toggles = TOGGLES.map((t) => `<label class="toggle"><input type="checkbox" name="${t.key}" checked><span>${t.label}</span></label>`).join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>readme-header</title>
+<style>
+  :root { color-scheme: light dark; --fg: #111; --muted: #6e7781; --line: #d0d7de; --bg: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --muted: #8b949e; --line: #30363d; --bg: #0d1117; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 48px 32px 96px; background: var(--bg); color: var(--fg); font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .12em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+  h1 { font-weight: 300; font-size: clamp(48px, 9vw, 112px); letter-spacing: -.04em; line-height: .95; margin: 48px 0 56px; }
+  h2 { font-size: 12px; font-weight: 400; letter-spacing: .12em; color: var(--muted); margin: 56px 0 16px; }
+  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px 28px; }
+  label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input:not([type]) { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; outline: none; }
+  input:not([type]):focus { border-bottom-color: var(--fg); }
+  .toggles { display: flex; gap: 24px; grid-column: 1 / -1; }
+  .toggle { display: flex; gap: 8px; align-items: center; }
+  .toggle span { margin: 0; font-size: 13px; color: var(--fg); }
+  .preview { border: 1px solid var(--line); padding: 24px; margin-bottom: 16px; }
+  .preview.dark { background: #0d1117; } .preview.light { background: #ffffff; }
+  .preview img { width: 100%; display: block; }
+  pre { margin: 0; padding: 20px; border: 1px solid var(--line); overflow-x: auto; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre; }
+  button { margin-top: 12px; padding: 10px 18px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); font: inherit; font-size: 13px; letter-spacing: .08em; cursor: pointer; }
+  footer { margin-top: 72px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header><span>README-HEADER</span><span>SVG GENERATOR</span><span>(01) EDIT (02) PREVIEW (03) COPY</span></header>
+  <h1>Minimal headers<br>for your README.</h1>
+
+  <h2>(01) — EDIT</h2>
+  <form id="f">${inputs}<div class="toggles">${toggles}</div></form>
+
+  <h2>(02) — PREVIEW</h2>
+  <div class="preview dark"><img id="dark" alt="Dark preview"></div>
+  <div class="preview light"><img id="light" alt="Light preview"></div>
+
+  <h2>(03) — COPY</h2>
+  <pre id="code"></pre>
+  <button id="copy" type="button">COPY MARKDOWN</button>
+
+  <footer>Served as SVG · light and dark themes · no tracking</footer>
+</main>
+<script nonce="${nonce}">
+  const origin = ${JSON.stringify(origin)};
+  const form = document.getElementById("f");
+  const defaults = ${JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f.key, f.value])))};
+  function url(theme) {
+    const p = new URLSearchParams();
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === "checkbox") { if (!el.checked) p.set(el.name, "0"); }
+      else if (el.value !== defaults[el.name] || el.name === "title") p.set(el.name, el.value);
+    }
+    if (theme === "light") p.set("theme", "light");
+    return origin + "/header.svg?" + p.toString();
+  }
+  function update() {
+    document.getElementById("dark").src = url("dark");
+    document.getElementById("light").src = url("light");
+    const alt = (form.elements.title.value || "Header").split("|").join(" ").replace(/"/g, "");
+    document.getElementById("code").textContent =
+      '<picture>\\n  <source media="(prefers-color-scheme: dark)" srcset="' + url("dark") + '">\\n  <img alt="' + alt + '" src="' + url("light") + '" width="100%">\\n</picture>';
+  }
+  let timer;
+  form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 250); });
+  document.getElementById("copy").addEventListener("click", async (e) => {
+    await navigator.clipboard.writeText(document.getElementById("code").textContent);
+    e.target.textContent = "COPIED"; setTimeout(() => (e.target.textContent = "COPY MARKDOWN"), 1500);
+  });
+  update();
+</script>
+</body>
+</html>
+`;
+}
