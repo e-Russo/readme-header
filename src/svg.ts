@@ -36,6 +36,7 @@ export interface HeaderOptions {
   font: FontKey;
   mono: boolean;
   cols: number;
+  rows: number | null;
   grid: boolean;
   animate: boolean;
   dot: boolean;
@@ -51,6 +52,8 @@ const MAX_TITLE_CHARS = 16;
 const MAX_LABEL_CHARS = 64;
 const MIN_COLS = 4;
 const MAX_COLS = 24;
+const MIN_ROWS = 1;
+const MAX_ROWS = 10;
 
 export const DEFAULTS: HeaderOptions = {
   title: ["Readme", "Header"],
@@ -64,6 +67,7 @@ export const DEFAULTS: HeaderOptions = {
   font: "helvetica",
   mono: false,
   cols: 19,
+  rows: null,
   grid: true,
   animate: true,
   dot: true,
@@ -98,6 +102,7 @@ export function parseParams(params: URLSearchParams): HeaderOptions {
     .filter((line) => line.trim() !== "")
     .slice(0, MAX_TITLE_LINES);
   const cols = Number.parseInt(get("cols", String(DEFAULTS.cols)), 10);
+  const rows = Number.parseInt(params.get("rows") ?? "", 10);
   const font = params.get("font") ?? DEFAULTS.font;
 
   return {
@@ -112,6 +117,7 @@ export function parseParams(params: URLSearchParams): HeaderOptions {
     font: font in FONTS ? (font as FontKey) : DEFAULTS.font,
     mono: flag(params.get("mono"), DEFAULTS.mono),
     cols: Number.isFinite(cols) ? Math.min(MAX_COLS, Math.max(MIN_COLS, cols)) : DEFAULTS.cols,
+    rows: Number.isFinite(rows) ? Math.min(MAX_ROWS, Math.max(MIN_ROWS, rows)) : DEFAULTS.rows,
     grid: flag(params.get("grid"), DEFAULTS.grid),
     animate: flag(params.get("animate"), DEFAULTS.animate),
     dot: flag(params.get("dot"), DEFAULTS.dot),
@@ -151,7 +157,9 @@ export function renderHeader(options: HeaderOptions, now = new Date(), fontFaces
 
   let grid = "";
   if (options.grid) {
-    const rows = Math.max(2, Math.floor((lastBaseline - 40 - 120) / 30) + 1);
+    // Rows that fit above the last title baseline; an explicit `rows` can only ask for fewer.
+    const fit = Math.max(2, Math.floor((lastBaseline - 40 - 120) / 30) + 1);
+    const rows = Math.min(fit, options.rows ?? fit);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < options.cols; c++) {
         const x = 1200 - (options.cols - 1 - c) * 30;

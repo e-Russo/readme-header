@@ -42,6 +42,7 @@ GitHub picks the right image for the visitor's theme.
 | `font` | `helvetica` | `helvetica`, `inter`, `geist`, `manrope`, `dm-sans`, `space-grotesk`, `ibm-plex-sans` |
 | `mono` | off | Set to `1` for monospace labels (JetBrains Mono) |
 | `cols` | `19` | Dot grid columns, 4–24 |
+| `rows` | auto | Dot grid rows, 1–10. Auto fills the space next to the title: 2, 6 or 10 rows for 1–3 lines; more than that is capped |
 | `grid` · `animate` · `dot` | on | Set to `0` to turn off |
 
 Tokens, usable in any field:

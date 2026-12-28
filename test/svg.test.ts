@@ -59,6 +59,15 @@ test("height grows with the number of title lines", () => {
   assert.equal(height("title=a|b|c") - height("title=a|b"), 120);
 });
 
+test("rows can only reduce the grid below what fits", () => {
+  const count = (q: string) => (render(q).match(/<circle/g) ?? []).length;
+  assert.equal(count("cols=10"), 60);
+  assert.equal(count("cols=10&rows=3"), 30);
+  assert.equal(count("cols=10&rows=99"), 60);
+  assert.equal(count("cols=10&rows=0"), 10);
+  assert.equal(count("cols=10&rows=8&title=a|b|c"), 80);
+});
+
 test("toggles turn off grid, animation and trailing dot", () => {
   assert.ok(!render("grid=0").includes("<circle"));
   assert.ok(!render("animate=false").includes("<animate"));

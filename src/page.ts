@@ -11,7 +11,6 @@ const FIELDS: { key: string; label: string; value: string }[] = [
   { key: "tag", label: "Tag under the grid", value: DEFAULTS.tag },
   { key: "footer_left", label: "Footer left", value: DEFAULTS.footerLeft },
   { key: "footer_right", label: "Footer right", value: DEFAULTS.footerRight },
-  { key: "cols", label: "Grid columns (4–24)", value: String(DEFAULTS.cols) },
 ];
 
 const TOGGLES = [
@@ -35,6 +34,9 @@ export function playground(origin: string, nonce: string, year: number): string 
   const fonts = Object.entries(FONTS)
     .map(([key, f]) => `<option value="${key}"${key === DEFAULTS.font ? " selected" : ""}>${f.label}</option>`)
     .join("");
+  const stepper = (name: string, label: string, min: number, max: number, value: number) =>
+    `<label><span>${label}</span><div class="stepper"><button type="button" class="step" data-for="${name}" data-step="-1" aria-label="Decrease ${label}">−</button><input type="number" name="${name}" min="${min}" max="${max}" value="${value}" inputmode="numeric"><button type="button" class="step" data-for="${name}" data-step="1" aria-label="Increase ${label}">+</button></div></label>`;
+  const steppers = stepper("cols", "Grid columns", 4, 24, DEFAULTS.cols) + stepper("rows", "Grid rows", 1, 6, 6);
   const legend = LEGEND.map(([token, meaning]) => `<dt>${escapeXml(token)}</dt><dd>${meaning}</dd>`).join("");
 
   return `<!DOCTYPE html>
@@ -61,6 +63,12 @@ export function playground(origin: string, nonce: string, year: number): string 
   .legend dt { font-family: ui-monospace, Menlo, monospace; color: var(--fg); }
   .legend dd { margin: 0; }
   footer a { color: inherit; }
+  .stepper { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .stepper input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: center; outline: none; -moz-appearance: textfield; }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper:focus-within { border-bottom-color: var(--fg); }
+  button.step { margin: 0; padding: 4px 12px; border: 0; background: transparent; color: var(--fg); font-size: 18px; line-height: 1; letter-spacing: 0; }
+  button.step:hover { color: var(--muted); }
   .toggles { display: flex; gap: 24px; grid-column: 1 / -1; }
   .toggle { display: flex; gap: 8px; align-items: center; }
   .toggle span { margin: 0; font-size: 13px; color: var(--fg); }
@@ -78,7 +86,7 @@ export function playground(origin: string, nonce: string, year: number): string 
   <h1>Minimal headers<br>for your README.</h1>
 
   <h2>(01) — EDIT</h2>
-  <form id="f">${inputs}<label><span>Font</span><select name="font">${fonts}</select></label><div class="toggles">${toggles}<label class="toggle"><input type="checkbox" name="mono"><span>Monospace labels</span></label></div></form>
+  <form id="f">${inputs}<label><span>Font</span><select name="font">${fonts}</select></label>${steppers}<div class="toggles">${toggles}<label class="toggle"><input type="checkbox" name="mono"><span>Monospace labels</span></label></div></form>
   <dl class="legend">${legend}</dl>
 
   <h2>(02) — PREVIEW</h2>
@@ -94,7 +102,24 @@ export function playground(origin: string, nonce: string, year: number): string 
 <script nonce="${nonce}">
   const origin = ${JSON.stringify(origin)};
   const form = document.getElementById("f");
-  const defaults = ${JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f.key, f.value])))};
+  const defaults = ${JSON.stringify({ ...Object.fromEntries(FIELDS.map((f) => [f.key, f.value])), cols: String(DEFAULTS.cols) })};
+  const rows = form.elements.rows;
+  let rowsTouched = false;
+  // Mirrors svg.ts: rows that fit above the last title line (2, 6 or 10 for 1–3 lines).
+  function fitRows() {
+    const lines = Math.min(3, form.elements.title.value.split("|").filter((l) => l.trim()).length) || 2;
+    return Math.max(2, Math.floor((190 + (lines - 1) * 120 - 160) / 30) + 1);
+  }
+  function clamp(el) {
+    const min = Number(el.min), max = Number(el.max), n = Number.parseInt(el.value, 10);
+    el.value = String(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : el.defaultValue);
+  }
+  function syncRows() {
+    const fit = fitRows();
+    rows.max = String(fit);
+    if (!rowsTouched) rows.value = String(fit);
+    clamp(rows);
+  }
   function url(theme) {
     const p = new URLSearchParams();
     for (const el of form.elements) {
@@ -103,6 +128,10 @@ export function playground(origin: string, nonce: string, year: number): string 
         if (el.name === "mono") { if (el.checked) p.set("mono", "1"); }
         else if (!el.checked) p.set(el.name, "0");
       }
+      else if (el.type === "number") {
+        if (el.name === "rows") { if (rowsTouched && el.value !== rows.max) p.set("rows", el.value); }
+        else if (el.value !== defaults[el.name]) p.set(el.name, el.value);
+      }
       else if (el.tagName === "SELECT") { if (el.value !== ${JSON.stringify(DEFAULTS.font)}) p.set(el.name, el.value); }
       else if (el.value !== defaults[el.name] || el.name === "title") p.set(el.name, el.value);
     }
@@ -110,6 +139,7 @@ export function playground(origin: string, nonce: string, year: number): string 
     return origin + "/header.svg?" + p.toString();
   }
   function update() {
+    syncRows();
     document.getElementById("dark").src = url("dark");
     document.getElementById("light").src = url("light");
     const alt = (form.elements.title.value || "Header").split("|").join(" ").replace(/"/g, "");
@@ -117,7 +147,16 @@ export function playground(origin: string, nonce: string, year: number): string 
       '<picture>\\n  <source media="(prefers-color-scheme: dark)" srcset="' + url("dark") + '">\\n  <img alt="' + alt + '" src="' + url("light") + '" width="100%">\\n</picture>';
   }
   let timer;
-  form.addEventListener("change", update);
+  form.addEventListener("change", (e) => { if (e.target.type === "number") { if (e.target === rows) rowsTouched = true; clamp(e.target); } update(); });
+  for (const b of form.querySelectorAll("button.step")) {
+    b.addEventListener("click", () => {
+      const el = form.elements[b.dataset.for];
+      el.value = String(Number(el.value) + Number(b.dataset.step));
+      if (el === rows) rowsTouched = true;
+      clamp(el);
+      update();
+    });
+  }
   form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 250); });
   document.getElementById("copy").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(document.getElementById("code").textContent);
