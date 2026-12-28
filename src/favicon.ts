@@ -1,0 +1,2 @@
+// Same mark as emanuele.app: a lowercase letter and a dot, adapting to light and dark.
+export const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>text{fill:#111}rect{fill:#fff}@media(prefers-color-scheme:dark){text{fill:#e6edf3}rect{fill:#0d1117}}</style><rect width="64" height="64" rx="14"/><text x="11" y="47" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="44" font-weight="300">h.</text></svg>`;

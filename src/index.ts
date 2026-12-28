@@ -1,5 +1,6 @@
 // Worker entry: `/` serves the playground, `/header.svg` the generated header; everything else is 404.
 
+import { FAVICON } from "./favicon.ts";
 import { notFound } from "./notfound.ts";
 import { playground } from "./page.ts";
 import { fontFaces } from "./fonts.ts";
@@ -32,6 +33,10 @@ export default {
           "Access-Control-Allow-Origin": "*",
         },
       });
+    }
+
+    if (url.pathname === "/favicon.svg" || url.pathname === "/favicon.ico") {
+      return new Response(FAVICON, { headers: { ...SECURITY_HEADERS, "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=604800" } });
     }
 
     if (url.pathname === "/") {
