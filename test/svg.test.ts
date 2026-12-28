@@ -89,3 +89,9 @@ test("404 page renders both themed headers and a way back", async () => {
   assert.ok(html.includes(">404<"));
   assert.ok(html.includes('href="/"'));
 });
+
+test("labels are capped at 96 characters", () => {
+  const svg = render(`footer_right=${"y".repeat(120)}`);
+  assert.ok(svg.includes("y".repeat(96)));
+  assert.ok(!svg.includes("y".repeat(97)));
+});

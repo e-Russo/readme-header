@@ -49,7 +49,7 @@ const THEMES: Record<Theme, { fg: string; muted: string; line: string }> = {
 
 const MAX_TITLE_LINES = 3;
 const MAX_TITLE_CHARS = 16;
-const MAX_LABEL_CHARS = 64;
+const MAX_LABEL_CHARS = 96;
 const MIN_COLS = 4;
 const MAX_COLS = 24;
 const MIN_ROWS = 1;
