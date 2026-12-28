@@ -1,5 +1,6 @@
 // Worker entry: `/` serves the playground, `/header.svg` the generated header; everything else is 404.
 
+import { notFound } from "./notfound.ts";
 import { playground } from "./page.ts";
 import { fontFaces } from "./fonts.ts";
 import { parseParams, renderHeader } from "./svg.ts";
@@ -46,6 +47,15 @@ export default {
       });
     }
 
-    return new Response("Not found", { status: 404, headers: SECURITY_HEADERS });
+    return new Response(notFound(), {
+      status: 404,
+      headers: {
+        ...SECURITY_HEADERS,
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "X-Frame-Options": "DENY",
+      },
+    });
   },
 };
