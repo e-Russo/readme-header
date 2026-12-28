@@ -11,6 +11,8 @@ Large title, small labels, a quietly animated dot grid. Light and dark themes, n
 
 Build yours in the playground: **https://header.emanuele.app**
 
+<a href="https://header.emanuele.app"><img alt="Playground demo" src="./assets/demo.gif" width="100%"></a>
+
 <br>
 
 ### (02) — USE
