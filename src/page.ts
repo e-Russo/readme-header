@@ -149,7 +149,10 @@ export function playground(origin: string, nonce: string, year: number): string 
     document.getElementById("light").src = url("light");
     const alt = (form.elements.title.value || "Header").split("|").join(" ").replace(/"/g, "");
     document.getElementById("code").textContent =
-      '<picture>\\n  <source media="(prefers-color-scheme: dark)" srcset="' + url("dark") + '">\\n  <img alt="' + alt + '" src="' + url("light") + '" width="100%">\\n</picture>';
+      ["dark", "light"].map((t) => {
+        const src = url(t) + "#gh-" + t + "-mode-only";
+        return '<a href="' + src + '"><img alt="' + alt + '" src="' + src + '" width="100%"></a>';
+      }).join("\\n");
   }
   let timer;
   form.addEventListener("change", (e) => { if (e.target.type === "number") { if (e.target === rows) rowsTouched = true; clamp(e.target); } update(); });

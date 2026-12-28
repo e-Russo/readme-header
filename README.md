@@ -1,7 +1,5 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./examples/default-dark.svg">
-  <img alt="readme-header" src="./examples/default-light.svg" width="100%">
-</picture>
+<a href="https://header.emanuele.app/header.svg#gh-dark-mode-only"><img alt="readme-header" src="https://header.emanuele.app/header.svg#gh-dark-mode-only" width="100%"></a>
+<a href="https://header.emanuele.app/header.svg?theme=light#gh-light-mode-only"><img alt="readme-header" src="https://header.emanuele.app/header.svg?theme=light#gh-light-mode-only" width="100%"></a>
 
 <br>
 <br>
@@ -20,13 +18,11 @@ Build yours in the playground: **https://header.emanuele.app**
 Paste this in your README and change the parameters:
 
 ```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER">
-  <img alt="Your Name" src="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER&theme=light" width="100%">
-</picture>
+<a href="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER#gh-dark-mode-only"><img alt="Your Name" src="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER#gh-dark-mode-only" width="100%"></a>
+<a href="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER&theme=light#gh-light-mode-only"><img alt="Your Name" src="https://header.emanuele.app/header.svg?title=Your|Name&left=YOUR%20NAME&center=DEVELOPER&theme=light#gh-light-mode-only" width="100%"></a>
 ```
 
-GitHub picks the right image for the visitor's theme.
+GitHub shows the image that matches the visitor's GitHub theme. The `#gh-…-mode-only` endings do the switching: GitHub hides images by the link they sit in, so keep both the link and the ending. A `<picture>` with `prefers-color-scheme` follows the operating system instead, and shows the wrong header when the two differ.
 
 <br>
 
