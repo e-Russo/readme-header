@@ -82,11 +82,11 @@ test("strips control characters", () => {
   assert.ok(!render("left=a%00b%1Fc").includes("\u0000"));
 });
 
-test("404 page renders both themed headers and a way back", async () => {
+test("404 page has the shared chrome and a way back", async () => {
   const { notFound } = await import("../src/notfound.ts");
   const html = notFound(NOW);
-  assert.equal((html.match(/<svg /g) ?? []).length, 2);
-  assert.ok(html.includes(">404<"));
+  assert.ok(html.includes('class="bar"'));
+  assert.ok(html.includes("<h1>404<i>.</i></h1>"));
   assert.ok(html.includes('href="/"'));
 });
 

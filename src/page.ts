@@ -1,6 +1,7 @@
 // Playground page: a form that rebuilds the header URL live and outputs the README snippet.
 // The inline script runs under a per-request CSP nonce; it only reads form values and sets img src/text.
 
+import { bar, CHROME_CSS, footer, hero } from "./chrome.ts";
 import { DEFAULTS, FONTS, escapeXml } from "./svg.ts";
 
 const FIELDS: { key: string; label: string; value: string }[] = [
@@ -47,14 +48,7 @@ export function playground(origin: string, nonce: string, year: number): string 
 <title>readme-header</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-  :root { color-scheme: light dark; --fg: #111; --muted: #6e7781; --line: #d0d7de; --bg: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --muted: #8b949e; --line: #30363d; --bg: #0d1117; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 48px 32px 96px; background: var(--bg); color: var(--fg); font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .12em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-  h1 { font-weight: 300; font-size: clamp(48px, 9vw, 112px); letter-spacing: -.04em; line-height: .95; margin: 48px 0 56px; }
-  h2 { font-size: 12px; font-weight: 400; letter-spacing: .12em; color: var(--muted); margin: 56px 0 16px; }
+${CHROME_CSS}
   form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px 28px; }
   label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
   input:not([type]) { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; outline: none; }
@@ -63,7 +57,6 @@ export function playground(origin: string, nonce: string, year: number): string 
   .legend { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 28px 0 0; font-size: 12px; color: var(--muted); }
   .legend dt { font-family: ui-monospace, Menlo, monospace; color: var(--fg); }
   .legend dd { margin: 0; }
-  footer a { color: inherit; }
   .stepper { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
   .stepper input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: center; outline: none; -moz-appearance: textfield; }
   .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -79,28 +72,32 @@ export function playground(origin: string, nonce: string, year: number): string 
   .preview img { width: 100%; display: block; }
   pre { margin: 0; padding: 20px; border: 1px solid var(--line); overflow-x: auto; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre; }
   button { margin-top: 12px; padding: 10px 18px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); font: inherit; font-size: 13px; letter-spacing: .08em; cursor: pointer; }
-  footer { margin-top: 72px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; letter-spacing: .12em; color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
-  <header><span>README-HEADER</span><span>SVG GENERATOR</span><span>(01) EDIT (02) PREVIEW (03) COPY</span></header>
-  <h1>Minimal headers<br>for your README.</h1>
+  ${bar("README-HEADER", "SVG GENERATOR", year)}
+  ${hero("Readme<br>header")}
 
+  <section>
   <h2>(01) — EDIT</h2>
   <form id="f">${inputs}<label><span>Font</span><select name="font">${fonts}</select></label>${steppers}<div class="toggles">${toggles}<label class="toggle"><input type="checkbox" name="mono"><span>Monospace labels</span></label></div></form>
   <dl class="legend">${legend}</dl>
+  </section>
 
+  <section>
   <h2>(02) — PREVIEW</h2>
   <div class="preview dark"><img id="dark" alt="Dark preview"></div>
   <div class="preview light"><img id="light" alt="Light preview"></div>
+  </section>
 
+  <section>
   <h2>(03) — COPY</h2>
   <pre id="code"></pre>
   <button id="copy" type="button">COPY MARKDOWN</button>
-
-  <footer>© ${year} Arsenic Acid · MIT License · <a href="https://github.com/e-Russo/readme-header">Source on GitHub</a></footer>
+  </section>
 </main>
+${footer(year, { label: "SOURCE ON GITHUB", href: "https://github.com/e-Russo/readme-header" })}
 <script nonce="${nonce}">
   const origin = ${JSON.stringify(origin)};
   const form = document.getElementById("f");
