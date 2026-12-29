@@ -1,6 +1,6 @@
 // 404 page, same chrome as the playground and the other emanuele.app projects.
 
-import { bar, CHROME_CSS, footer, hero } from "./chrome.ts";
+import { BACK_TO_INDEX, bar, CHROME_CSS, footer, hero } from "./chrome.ts";
 
 export function notFound(now = new Date()): string {
   const year = now.getUTCFullYear();
@@ -16,7 +16,7 @@ export function notFound(now = new Date()): string {
 </head>
 <body>
 <main>
-  ${bar("README-HEADER", "NOT FOUND", year)}
+  ${bar("README-HEADER", "NOT FOUND", BACK_TO_INDEX)}
   ${hero("404")}
   <section><h2>THIS PAGE DOES NOT EXIST</h2><a class="back" href="/">← BACK TO THE PLAYGROUND</a></section>
 </main>

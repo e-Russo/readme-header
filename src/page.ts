@@ -1,7 +1,7 @@
 // Playground page: a form that rebuilds the header URL live and outputs the README snippet.
 // The inline script runs under a per-request CSP nonce; it only reads form values and sets img src/text.
 
-import { bar, CHROME_CSS, footer, hero } from "./chrome.ts";
+import { BACK_TO_INDEX, bar, CHROME_CSS, footer, hero } from "./chrome.ts";
 import { DEFAULTS, FONTS, escapeXml } from "./svg.ts";
 
 const FIELDS: { key: string; label: string; value: string }[] = [
@@ -76,7 +76,7 @@ ${CHROME_CSS}
 </head>
 <body>
 <main>
-  ${bar("README-HEADER", "SVG GENERATOR", year)}
+  ${bar("README-HEADER", "SVG GENERATOR", BACK_TO_INDEX)}
   ${hero("Readme<br>header")}
 
   <section>
