@@ -10,7 +10,7 @@ export function notFound(now = new Date()): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>404 · readme-header</title>
+<title>404 · Readme Header</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CHROME_CSS}</style>
 </head>

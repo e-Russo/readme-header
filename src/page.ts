@@ -45,7 +45,7 @@ export function playground(origin: string, nonce: string, year: number): string 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>readme-header</title>
+<title>Readme Header</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 ${CHROME_CSS}
